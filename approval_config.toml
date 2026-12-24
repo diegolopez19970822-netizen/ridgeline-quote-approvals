@@ -1,0 +1,25 @@
+# Approval rules from approval_rules.md. Change values here, not in the code.
+# Names, backups and out-of-office dates are not here: they come only from reporting_db/approvers.csv.
+
+[thresholds]
+# Up to and including this discount, and below manager_min_net_total: specialist only.
+specialist_max_discount_pct = 15
+# Up to and including this discount: regional manager. Above it: VP of Sales.
+manager_max_discount_pct = 25
+# This net total or more needs at least a regional manager.
+manager_min_net_total = 25000
+# Lines below this confidence need a specialist.
+min_extraction_confidence = 0.85
+
+[time_limits]
+stock_max_age_hours = 24
+export_max_age_hours = 36
+duplicate_window_hours = 24
+
+[approvers]
+vp_sales = "U05"
+
+[approvers.regional_managers]
+West = "U01"
+Central = "U02"
+East = "U03"

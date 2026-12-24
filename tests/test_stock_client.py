@@ -3,12 +3,10 @@ import logging
 import threading
 import time
 import unittest
-from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from ridgeline.config import Settings
-from ridgeline.flags import STALE_STOCK, STOCK_UNAVAILABLE
-from ridgeline.stock_client import StockApiError, StockClient, StockStatus, stock_flags
+from ridgeline.stock_client import StockApiError, StockClient, StockStatus
 
 PART = "RL171482"
 ITEM = {"part_number": PART, "warehouses": {"DAL": 101, "PHX": 91}, "as_of": "2026-10-12T08:00:00-05:00"}
@@ -87,18 +85,6 @@ class StockClientTest(unittest.TestCase):
         with self.assertRaises(StockApiError):
             self.client((400, {})).get_stock([PART])
         self.assertEqual(len(self.requests), 1)
-
-    def test_flags(self):
-        def codes(response, now):
-            stock = self.client(response).get_stock([PART])
-            lines = [{"line": 1, "part_number": PART}]
-            return [(f.code, f.message) for f in
-                    stock_flags(lines, stock, datetime.fromisoformat(now), timedelta(hours=24))]
-
-        self.assertEqual(codes(DOWN, "2026-10-12T09:30:00-05:00"),
-                         [(STOCK_UNAVAILABLE, "stock unavailable after retries")])
-        self.assertEqual(codes(OK, "2026-10-13T08:00:00-05:00"), [])  # exactly 24 hours
-        self.assertEqual([code for code, _ in codes(OK, "2026-10-13T08:00:01-05:00")], [STALE_STOCK])
 
 
 if __name__ == "__main__":

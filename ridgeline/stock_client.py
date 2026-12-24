@@ -9,12 +9,11 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from enum import Enum
 
 from .clock import parse_timestamp
 from .config import Settings
-from .flags import STALE_STOCK, STOCK_UNAVAILABLE, ReviewFlag
 
 log = logging.getLogger(__name__)
 
@@ -34,6 +33,10 @@ class StockResult:
     status: StockStatus
     warehouses: dict[str, int] | None = None
     as_of: datetime | None = None
+
+    @property
+    def on_hand(self) -> int:
+        return sum((self.warehouses or {}).values())
 
 
 class StockApiError(RuntimeError):
@@ -115,19 +118,3 @@ def _parse(body: dict, parts: list[str]) -> dict[str, StockResult]:
     if missing:
         raise ValueError(f"no answer for {', '.join(missing)}")
     return {part: results[part] for part in parts}
-
-
-def stock_flags(
-    draft_lines: list[dict], stock: dict[str, StockResult], now: datetime, max_age: timedelta
-) -> tuple[ReviewFlag, ...]:
-    """Flag lines whose stock could not be read, or was read too long ago."""
-    flags = []
-    for item in draft_lines:
-        result = stock[item["part_number"]]
-        if result.status is StockStatus.UNAVAILABLE:
-            flags.append(ReviewFlag(STOCK_UNAVAILABLE, "stock unavailable after retries", item["line"]))
-        elif result.as_of is not None and now - result.as_of > max_age:
-            flags.append(
-                ReviewFlag(STALE_STOCK, f"stock reading is stale (taken {result.as_of.isoformat()})", item["line"])
-            )
-    return tuple(flags)

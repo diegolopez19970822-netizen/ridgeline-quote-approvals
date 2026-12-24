@@ -2,6 +2,10 @@
 from dataclasses import dataclass
 
 EXPIRED_CONTRACT = "expired_contract"
+LOW_CONFIDENCE = "low_confidence"
+NOT_IN_STOCK_API = "not_in_stock_api"
+OUT_OF_STOCK = "out_of_stock"
+PARTIAL_STOCK = "partial_stock"
 STALE_EXPORT = "stale_export"
 STALE_STOCK = "stale_stock"
 STOCK_UNAVAILABLE = "stock_unavailable"

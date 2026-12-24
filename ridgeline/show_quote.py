@@ -7,11 +7,13 @@ import json
 import logging
 from dataclasses import replace
 
+from .checks import check_lines
 from .clock import Clock
 from .config import PROJECT_ROOT, Settings
 from .pricing import price_quote
 from .reporting_db import ReportingDb
-from .stock_client import StockClient, StockStatus, stock_flags
+from .rules import Rules
+from .stock_client import StockClient, StockStatus
 
 
 def main() -> None:
@@ -31,9 +33,11 @@ def main() -> None:
         parser.error(f"no draft {args.draft_id}")
 
     db = ReportingDb.load(settings.reporting_db)
-    quote = price_quote(draft, db, clock, settings.export_max_age)
+    rules = Rules.load(settings.rules_file)
+    quote = price_quote(draft, db, clock, rules.export_max_age)
     stock = StockClient(settings).get_stock(line.part_number for line in quote.lines)
-    flags = quote.flags + stock_flags(draft["lines"], stock, clock.now(), settings.stock_max_age)
+    line_flags, warnings = check_lines(draft["lines"], stock, clock.now(), rules)
+    flags = quote.flags + line_flags
 
     customer = db.customers[quote.customer_id]
     print(f"{quote.draft_id}  {customer.name} ({customer.customer_id}, {customer.region})")
@@ -46,7 +50,7 @@ def main() -> None:
         if line.contract:
             contract = f"{line.contract.price}" + (" (expired)" if line.price_source == "list" else "")
         result = stock[line.part_number]
-        on_hand = sum(result.warehouses.values()) if result.status is StockStatus.FOUND else result.status.value
+        on_hand = result.on_hand if result.status is StockStatus.FOUND else result.status.value
         print(row.format(line.line, line.part_number, line.quantity, f"{line.list_price:.2f}", contract,
                          f"{line.unit_price:.2f}", line.price_source, f"{line.list_total:.2f}",
                          f"{line.subtotal:.2f}", f"{line.discount:.3f}", f"{line.net_total:.3f}", on_hand))
@@ -59,6 +63,8 @@ def main() -> None:
         print(f"  - {f'line {flag.line}' if flag.line else 'quote'}: {flag.message}")
     if not flags:
         print("  none")
+    for warning in warnings:
+        print(f"Warning, line {warning.line}: {warning.message}")
 
 
 if __name__ == "__main__":

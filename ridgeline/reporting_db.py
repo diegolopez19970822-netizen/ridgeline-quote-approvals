@@ -35,11 +35,29 @@ class ContractPrice:
 
 
 @dataclass(frozen=True)
+class Approver:
+    approver_id: str
+    name: str
+    role: str
+    region: str
+    backup_approver_id: str | None
+    out_from: date | None
+    out_to: date | None
+
+    def is_out_on(self, day: date) -> bool:
+        """Both dates are included. A missing end date means out until further notice."""
+        if self.out_from is None and self.out_to is None:
+            return False
+        return (self.out_from or date.min) <= day <= (self.out_to or date.max)
+
+
+@dataclass(frozen=True)
 class ReportingDb:
     exported_at: datetime
     products: dict[str, Product]
     customers: dict[str, Customer]
     contracts: dict[tuple[str, str], tuple[ContractPrice, ...]]
+    approvers: dict[str, Approver]
 
     @classmethod
     def load(cls, folder: Path) -> "ReportingDb":
@@ -67,7 +85,23 @@ class ReportingDb:
                 for row in _rows(folder / "customers.csv")
             },
             contracts=contracts,
+            approvers={
+                row["approver_id"]: Approver(
+                    approver_id=row["approver_id"],
+                    name=row["name"],
+                    role=row["role"],
+                    region=row["region"],
+                    backup_approver_id=row["backup_approver_id"] or None,
+                    out_from=_optional_date(row["out_of_office_from"]),
+                    out_to=_optional_date(row["out_of_office_to"]),
+                )
+                for row in _rows(folder / "approvers.csv")
+            },
         )
+
+
+def _optional_date(value: str) -> date | None:
+    return date.fromisoformat(value) if value else None
 
 
 def _rows(path: Path) -> list[dict[str, str]]:
