@@ -7,11 +7,12 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+from ridgeline.approvers import ApproverDataError, available_approver, check_approvers
 from ridgeline.clock import Clock, parse_timestamp
 from ridgeline.config import PROJECT_ROOT, Settings
 from ridgeline.records import Status, Tier
 from ridgeline.reporting_db import Product, ReportingDb
-from ridgeline.routing import available_approver, route_drafts
+from ridgeline.routing import route_drafts
 from ridgeline.rules import Rules, RulesError
 from ridgeline.stock_client import StockResult, StockStatus
 from ridgeline.store import QuoteStore
@@ -47,6 +48,7 @@ class FakeStock:
 def draft(discount=0, quantity=100, customer=WEST, draft_id="D1", rfq="R1", at=NOW, lines=None):
     return {
         "draft_id": draft_id, "rfq_id": rfq, "customer_id": customer, "created_at": at,
+        "prepared_by": "S01",
         "proposed_discount_pct": discount,
         "lines": lines or [line("P", quantity)],
     }
@@ -175,18 +177,25 @@ class RulesFileTest(unittest.TestCase):
     def test_missing_value_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "rules.toml"
-            path.write_text("[thresholds]\n[time_limits]\n[approvers]\n", encoding="utf-8")
+            path.write_text("[thresholds]\n[time_limits]\n[sign_off]\n", encoding="utf-8")
             with self.assertRaisesRegex(RulesError, "specialist_max_discount_pct"):
                 Rules.load(path)
 
-    def test_unknown_approver_is_rejected(self):
-        with self.assertRaisesRegex(RulesError, "U99"):
-            replace(RULES, vp_sales="U99").check_against(DB)
+
+class ApproverFileTest(unittest.TestCase):
+    def check(self, message, **people):
+        with self.assertRaisesRegex(ApproverDataError, message):
+            check_approvers(replace(DB, approvers={**DB.approvers, **people}))
+
+    def test_sample_file_is_accepted(self):
+        check_approvers(DB)
 
     def test_unknown_backup_is_rejected(self):
-        changed = replace(DB.approvers["U01"], backup_approver_id="U98")
-        with self.assertRaisesRegex(RulesError, "U98"):
-            RULES.check_against(replace(DB, approvers={**DB.approvers, "U01": changed}))
+        self.check("U98", U01=replace(DB.approvers["U01"], backup_approver_id="U98"))
+
+    def test_unclear_assignments_are_rejected(self):
+        self.check("West", U09=replace(DB.approvers["U01"], approver_id="U09"))
+        self.check("exactly one vp_sales, found 2", U09=replace(DB.approvers["U05"], approver_id="U09"))
 
 
 class SampleDraftsTest(unittest.TestCase):

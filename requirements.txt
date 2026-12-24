@@ -1,1 +1,4 @@
+fastapi>=0.115
+uvicorn>=0.30
 tzdata  # time zone data; Windows does not ship it
+httpx  # tests only

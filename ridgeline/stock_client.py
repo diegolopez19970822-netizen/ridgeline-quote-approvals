@@ -68,9 +68,13 @@ class StockClient:
             try:
                 return self._request(parts)
             except _Retryable as error:
-                log.warning("stock API attempt %d of %d failed: %s", attempt, attempts, error)
-                if attempt < attempts:
-                    self._sleep(self._delay(attempt, error.retry_after))
+                if attempt == attempts:
+                    log.warning("stock API attempt %d of %d failed: %s; giving up", attempt, attempts, error)
+                else:
+                    delay = self._delay(attempt, error.retry_after)
+                    log.warning("stock API attempt %d of %d failed: %s; retrying in %.1f s",
+                                attempt, attempts, error, delay)
+                    self._sleep(delay)
         return {part: StockResult(part, StockStatus.UNAVAILABLE) for part in parts}
 
     def _delay(self, attempt: int, retry_after: float) -> float:

@@ -1,5 +1,5 @@
 # Approval rules from approval_rules.md. Change values here, not in the code.
-# Names, backups and out-of-office dates are not here: they come only from reporting_db/approvers.csv.
+# Approvers, backups and out-of-office dates are not here: they come only from reporting_db/approvers.csv.
 
 [thresholds]
 # Up to and including this discount, and below manager_min_net_total: specialist only.
@@ -16,10 +16,8 @@ stock_max_age_hours = 24
 export_max_age_hours = 36
 duplicate_window_hours = 24
 
-[approvers]
-vp_sales = "U05"
-
-[approvers.regional_managers]
-West = "U01"
-Central = "U02"
-East = "U03"
+[sign_off]
+# After a manager or VP approves, a specialist gives the final sign-off (decision 1).
+final_specialist_sign_off = true
+# May the person who prepared a quote approve it (decision 2)?
+preparer_can_approve = false

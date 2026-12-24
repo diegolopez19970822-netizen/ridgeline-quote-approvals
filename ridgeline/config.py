@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+POLICY_NOW = "2026-10-12T09:30:00-05:00"  # the time approval_rules.md says to assume for the sample drafts
 
 
 @dataclass(frozen=True)
