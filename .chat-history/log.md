@@ -76,3 +76,15 @@
 - assistant_response_summary: "Added a second Ridgeline question to DECISIONS.md (can a corrected draft with the same lines replace a stopped quote within 24 hours). Showed the DQ-24107 calculation line by line: list total 539.50, after contract price 518.80, net 456.54 after 12%, effective discount 15.376%, approver Priya Nair."
 - files_affected: "DECISIONS.md"
 
+---
+- timestamp: "2026-12-24T16:20:55-05:00"
+- user_prompt: "Replace the .gitignore file in this project. Save it as plain UTF-8 without BOM, with exactly these lines:\n.env\n.venv/\n__pycache__/\n.pytest_cache/\nDon't ignore .env.example or .chat-hostory. Then run git check-ignore .env .venv and gitls-files .env .venv and show me the both results IF the second comand prints nothing, commit only .gitignore with the message \"Fix gitignore\" and push. IF it prints anything, Stop and tell me"
+- assistant_response_summary: "Replaced the broken UTF-16 .gitignore with a 4-line UTF-8 file without BOM. git check-ignore printed .env and .venv; git ls-files printed nothing, so committed only .gitignore as 232c8ec 'Fix gitignore' and pushed to origin/main."
+- files_affected: ".gitignore"
+
+---
+- timestamp: "2026-12-24T16:26:53-05:00"
+- user_prompt: "building pricing fro the read-only reporting database, using Decimal for money. build a stock client with timeout, retries and backoff. After the last retry, flag stock as unavailable. Flag stale data and expired contracts. Make the clock configurable. then show me the DQ-24107 calcualation"
+- assistant_response_summary: "Built the ridgeline package: ReportingDb.load (read-only CSVs), price_quote (Decimal, contract/list price, effective discount), StockClient.get_stock (timeout, retries, exponential backoff), stock_flags, Clock and Settings.from_env (RIDGELINE_NOW), and the show_quote command. Added 16 passing unittest tests and checked against the mock API working, always returning 503, and offline. DQ-24107: net 456.54, effective discount 15.3765%, line 1 flagged for an expired contract. Installed tzdata in .venv. Not committed."
+- files_affected: "requirements.txt, ridgeline/__init__.py, ridgeline/config.py, ridgeline/clock.py, ridgeline/flags.py, ridgeline/reporting_db.py, ridgeline/pricing.py, ridgeline/stock_client.py, ridgeline/show_quote.py, tests/__init__.py, tests/test_pricing.py, tests/test_stock_client.py"
+
